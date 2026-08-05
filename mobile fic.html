@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ReviewsRemoved — Negative Review Removal &amp; Reputation Management</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+  :root{
+    --ink:#15171c;
+    --paper:#f6f3ec;
+    --paper-dim:#ece7db;
+    --stamp:#b3272d;
+    --stamp-dim:#8f2024;
+    --verified:#2e5e4e;
+    --verified-dim:#204338;
+    --line: rgba(21,23,28,0.14);
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'Manrope', sans-serif;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--sans);
+    line-height:1.5;
+    overflow-x:hidden;
+  }
+
+  a{color:inherit;text-decoration:none;}
+  ::selection{background:var(--stamp);color:var(--paper);}
+
+  .wrap{max-width:1140px;margin:0 auto;padding:0 32px;}
+
+  /* subtle paper texture via layered gradients */
+  body{
+    background-image:
+      radial-gradient(circle at 15% 8%, rgba(21,23,28,0.03) 0, transparent 45%),
+      radial-gradient(circle at 85% 92%, rgba(179,39,45,0.04) 0, transparent 40%);
+  }
+
+  /* ---------- NAV ---------- */
+  header{
+    position:sticky; top:0; z-index:50;
+    background:rgba(246,243,236,0.92);
+    backdrop-filter:blur(6px);
+    border-bottom:1px solid var(--line);
+  }
+  nav.wrap{
+    display:flex; align-items:center; justify-content:space-between;
+    height:76px;
+  }
+  .logo{
+    font-family:var(--mono); font-weight:700; font-size:19px;
+    letter-spacing:-0.02em; display:flex; align-items:center; gap:10px;
+  }
+  .logo .cut{
+    background:var(--ink); color:var(--paper);
+    padding:2px 7px; font-size:12px; letter-spacing:0.08em;
+    transform:rotate(-3deg);
+  }
+  .navlinks{display:flex; gap:36px; font-size:14px; font-weight:600;}
+  .navlinks a{opacity:0.72; transition:opacity .2s;}
+  .navlinks a:hover{opacity:1;}
+  .nav-cta{
+    background:var(--ink); color:var(--paper);
+    padding:11px 22px; font-size:13.5px; font-weight:700;
+    border-radius:3px; letter-spacing:0.01em;
+    transition:transform .15s, box-shadow .15s;
+  }
+  .nav-cta:hover{transform:translateY(-1px); box-shadow:0 4px 0 var(--stamp-dim);}
+  .navlinks-mobile{display:none;}
+
+  /* ---------- HERO ---------- */
+  .hero{
+    padding:88px 0 96px;
+    position:relative;
+  }
+  .hero-grid{
+    display:grid; grid-template-columns:1.05fr 0.95fr; gap:64px; align-items:center;
+  }
+  .eyebrow{
+    font-family:var(--mono); font-size:12.5px; font-weight:600;
+    letter-spacing:0.14em; text-transform:uppercase;
+    color:var(--stamp); margin-bottom:20px;
+  }
+  h1{
+    font-size:clamp(38px, 5vw, 58px);
+    font-weight:800; letter-spacing:-0.02em; line-height:1.04;
+    margin-bottom:24px;
+  }
+  h1 .crossed{
+    text-decoration: line-through;
+    text-decoration-color: var(--stamp);
+    text-decoration-thickness: 0.09em;
+    text-underline-offset: 0;
+  }
+  h1 .clean{ color:var(--verified); }
+
+  .hero p.lede{
+    font-size:18px; color:#42454c; max-width:480px; margin-bottom:32px;
+  }
+  .hero-ctas{display:flex; gap:14px; margin-bottom:36px;}
+  .btn-primary{
+    background:var(--stamp); color:var(--paper);
+    padding:15px 26px; font-weight:700; font-size:15px; border-radius:3px;
+    display:inline-flex; align-items:center; gap:8px;
+    transition:transform .15s, box-shadow .15s;
+    border:none; cursor:pointer; font-family:var(--sans);
+  }
+  .btn-primary:hover{transform:translateY(-2px); box-shadow:0 6px 0 var(--stamp-dim);}
+  .btn-secondary{
+    padding:15px 22px; font-weight:700; font-size:15px; color:var(--ink);
+    border:1.5px solid var(--line); border-radius:3px;
+    transition:border-color .15s, background .15s;
+  }
+  .btn-secondary:hover{border-color:var(--ink); background:rgba(21,23,28,0.03);}
+
+  .hero-trust{display:flex; gap:28px; font-family:var(--mono); font-size:12.5px; color:#61646b;}
+  .hero-trust span{font-weight:700; color:var(--ink); display:block; font-size:15px; font-family:var(--sans);}
+
+  /* exhibit card - the redacted review */
+  .exhibit{
+    background:#fffdf9; border:1px solid var(--line);
+    border-radius:4px; box-shadow:0 24px 48px -20px rgba(21,23,28,0.25);
+    padding:26px 26px 22px; position:relative; transform:rotate(1.2deg);
+  }
+  .exhibit::before{
+    content:'EXHIBIT A — GOOGLE REVIEW'; position:absolute; top:-11px; left:22px;
+    background:var(--ink); color:var(--paper); font-family:var(--mono);
+    font-size:10px; letter-spacing:0.1em; padding:4px 10px; border-radius:2px;
+  }
+  .exhibit-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; margin-top:6px;}
+  .exhibit-stars{color:#d6d2c4; font-size:16px; letter-spacing:2px;}
+  .exhibit-stars.live{color:var(--verified);}
+  .exhibit-date{font-family:var(--mono); font-size:11px; color:#9a968a;}
+  .exhibit-line{height:15px; background:var(--ink); border-radius:2px; margin-bottom:9px; opacity:0.92;}
+  .exhibit-line:nth-child(1){width:96%;}
+  .exhibit-line:nth-child(2){width:88%;}
+  .exhibit-line:nth-child(3){width:71%;}
+  .exhibit-body.clean p{font-size:14.5px; color:#3d3f45; margin-bottom:6px;}
+  .exhibit-body{transition:opacity .4s;}
+  .stamp-mark{
+    position:absolute; bottom:14px; right:20px;
+    border:2.5px solid var(--verified); color:var(--verified);
+    font-family:var(--mono); font-weight:700; font-size:13px;
+    letter-spacing:0.1em; padding:4px 12px; border-radius:3px;
+    transform:rotate(-8deg); opacity:0; animation:stamp-in 0.4s 1.6s forwards;
+  }
+  @keyframes stamp-in{ from{opacity:0; transform:rotate(-8deg) scale(1.6);} to{opacity:1; transform:rotate(-8deg) scale(1);} }
+
+  /* ---------- SECTION SCAFFOLDING ---------- */
+  section{padding:88px 0;}
+  .section-head{max-width:600px; margin-bottom:52px;}
+  .tag{
+    font-family:var(--mono); font-size:12px; font-weight:600; letter-spacing:0.12em;
+    text-transform:uppercase; color:var(--stamp); margin-bottom:14px;
+  }
+  h2{font-size:clamp(28px,3.4vw,38px); font-weight:800; letter-spacing:-0.015em; margin-bottom:12px;}
+  .section-head p{color:#54575f; font-size:16px;}
+
+  /* ---------- TRUST STRIP ---------- */
+  .trust-strip{
+    border-top:1px solid var(--line); border-bottom:1px solid var(--line);
+    background:var(--paper-dim);
+  }
+  .trust-strip .wrap{
+    display:grid; grid-template-columns:repeat(4,1fr); padding:30px 32px;
+  }
+  .trust-strip .stat{text-align:center; border-right:1px solid var(--line);}
+  .trust-strip .stat:last-child{border-right:none;}
+  .trust-strip .num{font-family:var(--mono); font-weight:700; font-size:26px; color:var(--ink);}
+  .trust-strip .label{font-size:12.5px; color:#6c6f76; margin-top:4px;}
+
+  /* ---------- HOW IT WORKS ---------- */
+  .exhibits-row{display:grid; grid-template-columns:repeat(3,1fr); gap:24px;}
+  .step-card{
+    background:#fffdf9; border:1px solid var(--line); border-radius:4px; padding:28px 24px;
+    position:relative;
+  }
+  .step-tab{
+    position:absolute; top:-13px; left:24px; background:var(--ink); color:var(--paper);
+    font-family:var(--mono); font-size:11px; letter-spacing:0.08em; padding:4px 10px; border-radius:2px;
+  }
+  .step-card h3{font-size:19px; font-weight:700; margin:14px 0 10px;}
+  .step-card p{font-size:14.5px; color:#54575f;}
+
+  /* ---------- SERVICES ---------- */
+  .service-list{border-top:1px solid var(--line);}
+  .service-row{
+    display:grid; grid-template-columns:60px 1fr 1fr; gap:24px;
+    padding:30px 0; border-bottom:1px solid var(--line); align-items:start;
+  }
+  .service-num{font-family:var(--mono); font-weight:700; color:var(--stamp); font-size:15px;}
+  .service-row h3{font-size:19px; font-weight:700; margin-bottom:6px;}
+  .service-row .desc{color:#54575f; font-size:15px;}
+  .service-row .fine{color:#8b8e94; font-size:13px; font-family:var(--mono); line-height:1.6;}
+
+  /* ---------- PRICING ---------- */
+  .pricing-band{background:var(--ink); color:var(--paper);}
+  .pricing-band .tag{color:#e6a3a6;}
+  .pricing-band .section-head p{color:#c7c9ce;}
+  .price-card{
+    background:#1e2027; border:1px solid rgba(246,243,236,0.12);
+    border-radius:6px; padding:34px; display:grid; grid-template-columns:1fr auto; gap:24px; align-items:center;
+  }
+  .price-card .amount{font-family:var(--mono); font-size:40px; font-weight:700;}
+  .price-card .amount span{font-size:16px; color:#9a9ea6; font-weight:500;}
+  .price-card ul{list-style:none; margin-top:14px; font-size:14.5px; color:#c7c9ce;}
+  .price-card li{padding-left:20px; position:relative; margin-bottom:8px;}
+  .price-card li::before{content:'—'; position:absolute; left:0; color:var(--stamp);}
+  .price-cta{text-align:right;}
+
+  /* ---------- TESTIMONIALS ---------- */
+  .testi-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:24px;}
+  .testi-card{
+    background:#fffdf9; border:1px solid var(--line); border-radius:4px; padding:26px;
+  }
+  .testi-stars{color:var(--verified); font-size:14px; margin-bottom:12px;}
+  .testi-card p{font-size:14.5px; color:#3d3f45; margin-bottom:16px;}
+  .testi-name{font-family:var(--mono); font-size:12px; color:#8b8e94;}
+
+  /* ---------- FINAL CTA ---------- */
+  .final-cta{
+    background:var(--verified); color:#eef5f1; text-align:center; border-radius:8px;
+    padding:64px 32px; margin:0 32px;
+  }
+  .final-cta h2{color:#fff;}
+  .final-cta p{color:#cfe3d9; max-width:480px; margin:0 auto 28px;}
+  .final-cta .btn-primary{background:#fff; color:var(--verified-dim);}
+  .final-cta .btn-primary:hover{box-shadow:0 6px 0 rgba(255,255,255,0.4);}
+
+  /* ---------- CONTACT FORM ---------- */
+  .contact-card{
+    background:#fffdf9; border:1px solid var(--line); border-radius:8px;
+    padding:44px; max-width:640px; margin:0 auto;
+  }
+  .contact-card .tag{text-align:left;}
+  .form-row{display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:16px;}
+  .field{display:flex; flex-direction:column; gap:6px;}
+  .field.full{grid-column:1/-1;}
+  .field label{font-family:var(--mono); font-size:11.5px; letter-spacing:0.06em; text-transform:uppercase; color:#6c6f76;}
+  .field input, .field textarea{
+    border:1.5px solid var(--line); border-radius:3px; padding:11px 13px;
+    font-family:var(--sans); font-size:14.5px; color:var(--ink); background:#fff;
+    transition:border-color .15s;
+  }
+  .field input:focus, .field textarea:focus{border-color:var(--stamp); outline:none;}
+  .field textarea{resize:vertical; min-height:90px;}
+  .form-submit{
+    width:100%; margin-top:8px; background:var(--stamp); color:var(--paper);
+    padding:15px 26px; font-weight:700; font-size:15px; border-radius:3px;
+    border:none; cursor:pointer; font-family:var(--sans);
+    transition:transform .15s, box-shadow .15s;
+  }
+  .form-submit:hover{transform:translateY(-2px); box-shadow:0 6px 0 var(--stamp-dim);}
+  .form-note{font-size:12.5px; color:#9a9ea6; margin-top:12px; text-align:center;}
+  .form-status{font-size:14px; margin-top:14px; text-align:center; display:none;}
+  .form-status.success{color:var(--verified); display:block;}
+  .form-status.error{color:var(--stamp); display:block;}
+
+  /* ---------- FOOTER ---------- */
+  footer{padding:56px 0 40px; border-top:1px solid var(--line);}
+  footer .wrap{display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:24px;}
+  .foot-cols{display:flex; gap:56px;}
+  .foot-col h4{font-family:var(--mono); font-size:11.5px; letter-spacing:0.08em; text-transform:uppercase; color:#8b8e94; margin-bottom:12px;}
+  .foot-col a{display:block; font-size:14px; color:#54575f; margin-bottom:8px;}
+  .foot-col a:hover{color:var(--ink);}
+  .foot-legal{font-size:12px; color:#9a9ea6; max-width:320px; line-height:1.6;}
+
+  /* focus visibility */
+  a:focus-visible, button:focus-visible{outline:2px solid var(--stamp); outline-offset:2px;}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.001ms !important; animation-delay:0ms !important; transition:none !important;}
+  }
+
+  @media (max-width: 880px){
+    .navlinks{display:none;}
+    .hero-grid{grid-template-columns:1fr; gap:48px;}
+    .exhibit{transform:none;}
+    .trust-strip .wrap{grid-template-columns:repeat(2,1fr); row-gap:20px;}
+    .trust-strip .stat:nth-child(2){border-right:none;}
+    .exhibits-row{grid-template-columns:1fr;}
+    .service-row{grid-template-columns:40px 1fr; }
+    .service-row .fine{grid-column:2; }
+    .testi-grid{grid-template-columns:1fr;}
+    .price-card{grid-template-columns:1fr; text-align:left;}
+    .price-cta{text-align:left;}
+    .foot-cols{gap:32px; flex-wrap:wrap;}
+    .contact-card{padding:26px 20px;}
+    .form-row{grid-template-columns:1fr;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <nav class="wrap">
+    <div class="logo">ReviewsRemoved<span class="cut">.ca</span></div>
+    <div class="navlinks">
+      <a href="#how">How it works</a>
+      <a href="#services">Services</a>
+      <a href="#pricing">Pricing</a>
+      <a href="#results">Results</a>
+    </div>
+    <a href="#contact" class="nav-cta">Get a free case review</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <div class="eyebrow">Ontario · Reputation Management</div>
+      <h1>
+        <span class="crossed">Bad review</span><br>
+        <span class="clean">Solved.</span>
+      </h1>
+      <p class="lede">We get harmful, fake, and outdated reviews taken down or buried — so the reviews customers see are the ones that actually represent your business.</p>
+      <div class="hero-ctas">
+        <a href="#contact" class="btn-primary">Get a free case review →</a>
+        <a href="#how" class="btn-secondary">See how it works</a>
+      </div>
+      <div class="hero-trust">
+        <div><span>No takedown, no charge</span>Per-review pricing</div>
+        <div><span>Google · Yelp · BBB +12</span>Platforms covered</div>
+      </div>
+    </div>
+    <div class="exhibit">
+      <div class="exhibit-head">
+        <div class="exhibit-stars">★★★★★</div>
+        <div class="exhibit-date">Case #0417 — closed</div>
+      </div>
+      <div class="exhibit-body redacted">
+        <div class="exhibit-line"></div>
+        <div class="exhibit-line"></div>
+        <div class="exhibit-line"></div>
+      </div>
+      <div class="stamp-mark">RESOLVED</div>
+    </div>
+  </div>
+</section>
+
+<div class="trust-strip">
+  <div class="wrap">
+    <div class="stat"><div class="num">1,000+</div><div class="label">Reviews removed or buried</div></div>
+    <div class="stat"><div class="num">30–90 days</div><div class="label">Avg. resolution window</div></div>
+    <div class="stat"><div class="num">15</div><div class="label">Platforms monitored</div></div>
+    <div class="stat"><div class="num">100%</div><div class="label">Pay only on results</div></div>
+  </div>
+</div>
+
+<section id="how">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="tag">The process</div>
+      <h2>How a case gets closed</h2>
+      <p>Every review goes through the same three-step review before we touch it — so you know exactly what you're paying for and why.</p>
+    </div>
+    <div class="exhibits-row">
+      <div class="step-card">
+        <div class="step-tab">STEP 01</div>
+        <h3>We open a case file</h3>
+        <p>Send us the review link. We check it against every platform's actual removal policy before we quote you anything — no guessing, no false promises.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-tab">STEP 02</div>
+        <h3>We work the platform</h3>
+        <p>Policy violation, fake account, or off-topic content: we file the right request through the right channel, and follow up until the platform responds.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-tab">STEP 03</div>
+        <h3>You only pay on close</h3>
+        <p>If it comes down, you're billed for that review. If it doesn't qualify for removal, we tell you upfront and pivot to burying it with new, real reviews instead.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="services">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="tag">What we do</div>
+      <h2>Three ways we fix your review page</h2>
+      <p>Removal isn't always possible — platforms only take down reviews that break their own rules. Here's the full toolkit we use to get your rating back on track.</p>
+    </div>
+    <div class="service-list">
+      <div class="service-row">
+        <div class="service-num">01</div>
+        <div>
+          <h3>Review removal</h3>
+          <p class="desc">We file takedown requests for reviews that violate a platform's content policy — fake accounts, competitor sabotage, off-topic rants, harassment, and conflicts of interest.</p>
+        </div>
+        <div class="fine">APPLIES WHEN: policy violation is provable</div>
+      </div>
+      <div class="service-row">
+        <div class="service-num">02</div>
+        <div>
+          <h3>Review suppression</h3>
+          <p class="desc">For real, policy-compliant negative reviews that can't be removed, we generate a steady stream of new positive reviews so the old ones sink and lose visibility.</p>
+        </div>
+        <div class="fine">APPLIES WHEN: removal isn't available</div>
+      </div>
+      <div class="service-row">
+        <div class="service-num">03</div>
+        <div>
+          <h3>Ongoing monitoring</h3>
+          <p class="desc">We watch every major platform for new reviews and flag anything damaging within 24 hours, so you're never the last to know about a one-star review.</p>
+        </div>
+        <div class="fine">RUNS: continuously, month to month</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="pricing-band" id="pricing">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="tag">Pricing</div>
+      <h2>Pay per review, not a retainer</h2>
+      <p>No monthly contracts to remove content. You're charged only for the reviews we take action on.</p>
+    </div>
+    <div class="price-card">
+      <div>
+        <ul>
+          <li>Free eligibility check before you commit to anything</li>
+          <li>Price set per review based on platform and difficulty</li>
+          <li>Nothing owed if a review doesn't qualify for removal</li>
+          <li>Suppression campaigns quoted separately, month to month</li>
+        </ul>
+      </div>
+      <div class="price-cta">
+        <a href="#contact" class="btn-primary">Get my quote →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap">
+    <div class="section-head">
+      <div class="tag">Case outcomes</div>
+      <h2>Businesses we've closed cases for</h2>
+    </div>
+    <div class="testi-grid">
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p>Had a fake one-star review from a competitor sitting at the top of our Google listing for eight months. Gone in three weeks.</p>
+        <div class="testi-name">— HVAC contractor, Mississauga</div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p>They were upfront that one review didn't qualify for removal, then buried it with real reviews from happy customers instead. Rating's back above 4.5.</p>
+        <div class="testi-name">— Property management firm, Brantford</div>
+      </div>
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p>No retainer, no surprise invoice. We paid for exactly two removed reviews and that was it.</p>
+        <div class="testi-name">— Landscaping company, Hamilton</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="contact">
+  <div class="wrap">
+    <div class="section-head" style="margin:0 auto 40px; text-align:center;">
+      <div class="tag" style="justify-content:center; display:flex;">Free case review</div>
+      <h2>Send us the reviews that are hurting you</h2>
+      <p>We'll tell you honestly what can come down, what can't, and what it costs — before you pay anything.</p>
+    </div>
+    <div class="contact-card">
+      <form id="caseForm" action="https://formspree.io/f/mrpzgaod" method="POST">
+        <div class="form-row">
+          <div class="field">
+            <label for="name">Name</label>
+            <input type="text" id="name" name="name" required>
+          </div>
+          <div class="field">
+            <label for="business">Business name</label>
+            <input type="text" id="business" name="business" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" required>
+          </div>
+          <div class="field">
+            <label for="phone">Phone (optional)</label>
+            <input type="tel" id="phone" name="phone">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field full">
+            <label for="reviewlink">Link to the review(s) in question</label>
+            <input type="url" id="reviewlink" name="review_link" placeholder="https://" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field full">
+            <label for="message">Anything else we should know?</label>
+            <textarea id="message" name="message" placeholder="Platform, how long it's been up, why you think it violates policy, etc."></textarea>
+          </div>
+        </div>
+        <button type="submit" class="form-submit">Start my case →</button>
+        <div class="form-note">We respond within one business day. No charge until a review is actually removed.</div>
+        <div class="form-status" id="formStatus"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<script>
+  const caseForm = document.getElementById('caseForm');
+  const formStatus = document.getElementById('formStatus');
+  caseForm.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const submitBtn = caseForm.querySelector('.form-submit');
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Sending...';
+    try{
+      const res = await fetch(caseForm.action, {
+        method: 'POST',
+        body: new FormData(caseForm),
+        headers: { 'Accept': 'application/json' }
+      });
+      if(res.ok){
+        formStatus.textContent = "Got it — we'll be in touch within one business day.";
+        formStatus.className = 'form-status success';
+        caseForm.reset();
+        submitBtn.textContent = 'Start my case →';
+      } else {
+        throw new Error('submit failed');
+      }
+    } catch(err){
+      formStatus.textContent = "Something went wrong sending that — email us directly at reviewsremoved.ca@gmail.com instead.";
+      formStatus.className = 'form-status error';
+      submitBtn.textContent = 'Start my case →';
+    }
+    submitBtn.disabled = false;
+  });
+</script>
+
+<footer>
+  <div class="wrap">
+    <div class="logo">ReviewsRemoved<span class="cut">.ca</span></div>
+    <div class="foot-cols">
+      <div class="foot-col">
+        <h4>Company</h4>
+        <a href="#how">How it works</a>
+        <a href="#services">Services</a>
+        <a href="#pricing">Pricing</a>
+      </div>
+      <div class="foot-col">
+        <h4>Contact</h4>
+        <a href="#contact">Free case review</a>
+        <a href="mailto:reviewsremoved.ca@gmail.com">reviewsremoved.ca@gmail.com</a>
+      </div>
+    </div>
+    <div class="foot-legal">ReviewsRemoved is an independent reputation management service. Removal outcomes depend on each platform's own content policies and are not guaranteed for every review.</div>
+  </div>
+</footer>
+
+</body>
+</html>
